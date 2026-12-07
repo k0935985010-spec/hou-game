@@ -1,0 +1,1687 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>「鱟」字千金｜看圖猜成語闖關遊戲</title>
+  <style>
+    :root {
+      --bg-peach: #fde9df;
+      --bg-cream: #fffdf8;
+      --green-main: #5f8d27;
+      --green-dark: #436918;
+      --green-soft: #eaf5d8;
+      --blue-water: #5bb7dc;
+      --blue-soft: #e6f6fc;
+      --coral: #e86b51;
+      --amber: #f59e0b;
+      --ink: #2b3a29;
+      --ink-muted: #5f6f5c;
+      --card-shadow: 0 10px 28px rgba(67, 105, 24, 0.12);
+      --radius-lg: 22px;
+      --radius-md: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: "PingFang TC", "Hiragino Sans CNS", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background: linear-gradient(180deg, #fde9df 0%, #fff8f2 45%, #eef7e3 100%);
+      color: var(--ink);
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      max-width: 560px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      padding: 14px 14px 28px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Screens */
+    .screen {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      animation: fadeSlideIn 0.35s ease;
+    }
+    .screen.active {
+      display: flex;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Cover Screen */
+    .cover-card {
+      background: var(--bg-cream);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      box-shadow: var(--card-shadow);
+      border: 2px solid rgba(95, 141, 39, 0.16);
+      margin-bottom: 14px;
+    }
+
+    .cover-img-wrap {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #fde6dc;
+      position: relative;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.05);
+    }
+
+    .cover-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .cover-intro {
+      text-align: center;
+      padding: 12px 6px 4px;
+    }
+
+    .cover-intro h1 {
+      margin: 0 0 6px;
+      font-size: 1.4rem;
+      color: var(--green-dark);
+      letter-spacing: 1px;
+    }
+
+    .cover-intro p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--ink-muted);
+      line-height: 1.5;
+    }
+
+    .pill-row {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .play-style-toggle {
+      display: inline-flex;
+      background: #f0f4e8;
+      padding: 4px;
+      border-radius: 999px;
+      gap: 4px;
+      border: 1px solid rgba(95, 141, 39, 0.18);
+    }
+
+    .style-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .style-btn.active {
+      background: var(--green-main);
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(95, 141, 39, 0.28);
+    }
+
+    .mode-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .mode-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      border: none;
+      border-radius: 16px;
+      padding: 14px 18px;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .mode-btn:active {
+      transform: scale(0.98);
+    }
+
+    .mode-btn.primary {
+      background: linear-gradient(135deg, #689f2a 0%, #4b7c1a 100%);
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(75, 124, 26, 0.28);
+    }
+
+    .mode-btn.secondary {
+      background: var(--bg-cream);
+      color: var(--ink);
+      border: 2px solid #d5e5be;
+      box-shadow: 0 4px 12px rgba(67, 105, 24, 0.08);
+    }
+
+    .mode-btn .m-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mode-btn .m-sub {
+      font-size: 0.82rem;
+      opacity: 0.88;
+      margin-top: 3px;
+    }
+
+    .mode-btn .m-badge {
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .mode-btn.primary .m-badge {
+      background: rgba(255,255,255,0.22);
+      color: #fff;
+    }
+
+    .mode-btn.secondary .m-badge {
+      background: var(--green-soft);
+      color: var(--green-dark);
+    }
+
+    .footer-note {
+      margin-top: auto;
+      padding-top: 16px;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .icon-pill-btn {
+      border: 1px solid rgba(95, 141, 39, 0.25);
+      background: rgba(255,255,255,0.85);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* Top Bar in Game */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .progress-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .progress-text {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--green-dark);
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      max-width: 220px;
+      height: 8px;
+      background: rgba(95, 141, 39, 0.18);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #74b12f, #4c8618);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* 3D Flip Card */
+    .card-scene {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      perspective: 1200px;
+      margin-bottom: 12px;
+      position: relative;
+    }
+
+    .card-flipper {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .card-flipper.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #fff;
+      box-shadow: var(--card-shadow);
+      border: 3px solid #fff;
+    }
+
+    .card-face img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #fff;
+      display: block;
+    }
+
+    .card-face.back {
+      transform: rotateY(180deg);
+      border-color: #8cc63f;
+    }
+
+    .card-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      background: rgba(43, 58, 41, 0.78);
+      color: #fff;
+      backdrop-filter: blur(4px);
+      z-index: 2;
+    }
+
+    .card-badge.boss {
+      background: linear-gradient(135deg, #e86b51, #d9483b);
+    }
+
+    .card-badge.answer-tag {
+      background: rgba(75, 124, 26, 0.9);
+    }
+
+    .zoom-btn {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      border: none;
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--ink);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.16);
+      cursor: pointer;
+      z-index: 2;
+    }
+
+    /* Interactive Answer Area */
+    .panel-box {
+      background: var(--bg-cream);
+      border-radius: 18px;
+      padding: 14px 12px 16px;
+      box-shadow: var(--card-shadow);
+      border: 1.5px solid rgba(95, 141, 39, 0.14);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .hint-msg {
+      text-align: center;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      min-height: 22px;
+      margin-bottom: 10px;
+    }
+
+    .hint-msg.error { color: #d9483b; }
+    .hint-msg.success { color: var(--green-dark); }
+
+    .answer-slots {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: nowrap;
+    }
+
+    .answer-slots.long-word {
+      gap: 4px;
+    }
+
+    .slot {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      border: 2.5px dashed #b9cfa0;
+      background: #f8fcf2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.55rem;
+      font-weight: 900;
+      color: var(--green-dark);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .answer-slots.long-word .slot {
+      width: 40px;
+      height: 46px;
+      font-size: 1.18rem;
+      border-radius: 10px;
+    }
+
+    .slot.filled {
+      border-style: solid;
+      border-color: var(--green-main);
+      background: #ffffff;
+      box-shadow: 0 4px 0 #cfe4b3;
+      transform: translateY(-1px);
+    }
+
+    .slot.locked {
+      border-style: solid;
+      border-color: var(--amber);
+      background: #fffbeb;
+      color: #b45309;
+      box-shadow: 0 4px 0 #fde68a;
+    }
+
+    .slot.correct {
+      border-color: #4b7c1a;
+      background: #e6f6d1;
+      color: #2f550d;
+      box-shadow: 0 4px 0 #a3d46a;
+    }
+
+    .shake {
+      animation: shakeAnim 0.42s ease;
+    }
+
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    /* Tile Pool */
+    .tile-pool {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .tile-pool.cols-6 {
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+
+    .char-tile {
+      height: 50px;
+      border: none;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 2px solid #dce8cc;
+      box-shadow: 0 4px 0 #cdddb7;
+      font-size: 1.32rem;
+      font-weight: 800;
+      color: var(--ink);
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tile-pool.cols-6 .char-tile {
+      height: 46px;
+      font-size: 1.15rem;
+    }
+
+    .char-tile:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #cdddb7;
+    }
+
+    .char-tile.used {
+      opacity: 0.2;
+      pointer-events: none;
+      box-shadow: none;
+      transform: translateY(2px);
+    }
+
+    /* Action Buttons */
+    .action-row {
+      display: flex;
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 13px;
+      padding: 12px 14px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn-flex { flex: 1; }
+
+    .btn-soft {
+      background: #f0f5e8;
+      color: var(--green-dark);
+      border: 1.5px solid #d5e5be;
+    }
+
+    .btn-warn {
+      background: #fff3e6;
+      color: #c2511a;
+      border: 1.5px solid #fbd4b4;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #689f2a 0%, #4b7c1a 100%);
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(75, 124, 26, 0.28);
+    }
+
+    .btn-blue {
+      background: linear-gradient(135deg, #3ea6d1 0%, #2482ab 100%);
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(36, 130, 171, 0.26);
+    }
+
+    .revealed-box {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+      padding-top: 6px;
+    }
+
+    .revealed-box.show {
+      display: flex;
+    }
+
+    .revealed-answer-pill {
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: var(--green-dark);
+      background: var(--green-soft);
+      padding: 8px 22px;
+      border-radius: 999px;
+      letter-spacing: 3px;
+      border: 2px solid #b9dc84;
+    }
+
+    .revealed-tip {
+      font-size: 0.85rem;
+      color: var(--ink-muted);
+      margin: 0;
+    }
+
+    /* Flashcard Mode Controls */
+    .flashcard-panel {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 12px 6px;
+      text-align: center;
+      flex: 1;
+    }
+
+    .flashcard-panel.show {
+      display: flex;
+    }
+
+    /* Completion / Anti-Screenshot Pass Screen */
+    .pass-card {
+      background: var(--bg-cream);
+      border-radius: 24px;
+      padding: 14px 14px 0;
+      box-shadow: 0 14px 36px rgba(67, 105, 24, 0.18);
+      border: 2.5px solid #8cc63f;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .pass-img-wrap {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 16px;
+      overflow: hidden;
+      position: relative;
+      background: #fde6dc;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+    }
+
+    .pass-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Live Verification Bar */
+    .verify-strip {
+      margin: 14px 0 10px;
+      background: linear-gradient(135deg, #1f3a25 0%, #2e5735 100%);
+      color: #fff;
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .verify-strip::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 60%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.18), transparent);
+      animation: shimmerSweep 2.6s infinite linear;
+    }
+
+    @keyframes shimmerSweep {
+      0% { left: -80%; }
+      100% { left: 140%; }
+    }
+
+    .live-clock-col {
+      z-index: 1;
+    }
+
+    .live-dot-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: #a7f3d0;
+      letter-spacing: 0.5px;
+      margin-bottom: 3px;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 8px #34d399;
+      animation: pulseDot 1s infinite ease-in-out;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    .live-time {
+      font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 1.35rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+    }
+
+    .live-date {
+      font-size: 0.76rem;
+      opacity: 0.82;
+      margin-top: 2px;
+    }
+
+    /* Rotating Holographic Seal */
+    .holo-seal {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1;
+    }
+
+    .holo-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(
+        from 0deg,
+        #facc15, #4ade80, #38bdf8, #c084fc, #f472b6, #facc15
+      );
+      animation: spinSlow 4s linear infinite;
+      padding: 3px;
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+    }
+
+    @keyframes spinSlow {
+      to { transform: rotate(360deg); }
+    }
+
+    .holo-inner {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ffffff, #dcfce7 65%, #bbf7d0);
+      color: #166534;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.65rem;
+      font-weight: 900;
+      line-height: 1.15;
+      text-align: center;
+      box-shadow: inset 0 0 8px rgba(22, 101, 52, 0.2);
+    }
+
+    .holo-inner span.big {
+      font-size: 0.95rem;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 10px 0 12px;
+    }
+
+    .stat-box {
+      background: #f4faeb;
+      border: 1px solid #d5e8bc;
+      border-radius: 12px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+
+    .stat-val {
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: var(--green-dark);
+      margin-top: 2px;
+    }
+
+    .redeem-area {
+      position: relative;
+      margin-bottom: 14px;
+    }
+
+    .redeem-btn {
+      width: 100%;
+      padding: 13px;
+      border-radius: 14px;
+      border: 2px dashed #e86b51;
+      background: #fff4f1;
+      color: #c9442a;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .redeemed-stamp {
+      display: none;
+      border: 3px solid #dc2626;
+      color: #dc2626;
+      background: rgba(254, 242, 242, 0.95);
+      border-radius: 14px;
+      padding: 10px 14px;
+      text-align: center;
+      font-weight: 900;
+      transform: rotate(-1.5deg);
+      animation: stampSlam 0.35s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+    }
+
+    .redeemed-stamp.show {
+      display: block;
+    }
+
+    @keyframes stampSlam {
+      from { opacity: 0; transform: scale(1.6) rotate(-8deg); }
+      to { opacity: 1; transform: scale(1) rotate(-1.5deg); }
+    }
+
+    /* Animated Wetland Waves */
+    .wave-container {
+      height: 36px;
+      margin: 0 -14px;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, transparent 0%, #d8f1fa 100%);
+    }
+
+    .wave {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 200%;
+      height: 28px;
+      background-repeat: repeat-x;
+      background-size: 50% 100%;
+      opacity: 0.7;
+    }
+
+    .wave.w1 {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'%3E%3Cpath d='M0,60 C300,120 600,0 900,60 C1050,90 1150,70 1200,60 L1200,120 L0,120 Z' fill='%235bb7dc'/%3E%3C/svg%3E");
+      animation: waveMove 5.5s linear infinite;
+    }
+
+    .wave.w2 {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'%3E%3Cpath d='M0,70 C250,10 550,120 850,50 C1020,10 1120,60 1200,70 L1200,120 L0,120 Z' fill='%233c9bc2'/%3E%3C/svg%3E");
+      opacity: 0.45;
+      animation: waveMove 8s linear infinite reverse;
+    }
+
+    @keyframes waveMove {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+
+    /* Lightbox Modal */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 15, 0.88);
+      z-index: 999;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lightbox img {
+      max-width: 100%;
+      max-height: 82dvh;
+      border-radius: 12px;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.4);
+      background: #fff;
+    }
+
+    .lightbox-close {
+      border: none;
+      background: #fff;
+      color: var(--ink);
+      font-weight: 800;
+      padding: 8px 20px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    /* Confetti Canvas */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 500;
+    }
+
+    /* Modal Confirm */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      z-index: 900;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #fff;
+      border-radius: 20px;
+      padding: 20px;
+      max-width: 340px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.25);
+    }
+    .modal-box h3 { margin: 0 0 8px; color: var(--ink); }
+    .modal-box p { margin: 0 0 16px; font-size: 0.9rem; color: var(--ink-muted); line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <canvas id="confettiCanvas"></canvas>
+
+  <div class="app-shell">
+    <!-- ========== 1. COVER SCREEN ========== -->
+    <section id="screenCover" class="screen active">
+      <div class="cover-card">
+        <div class="cover-img-wrap">
+          <img src="./images/01.jpg" alt="「鱟」字千金封面" />
+        </div>
+        <div class="cover-intro">
+          <h1>「鱟」字千金・看圖猜成語</h1>
+          <p>仔細觀察圖中的「鱟」與隱藏諧音線索，拼出正確成語或俗諺，翻面揭曉創意圖解！</p>
+          <div class="pill-row">
+            <div class="play-style-toggle" role="group" aria-label="玩法切換">
+              <button id="styleSpellBtn" class="style-btn active" onclick="setPlayStyle('spell')">🧩 點字拼詞</button>
+              <button id="styleFlipBtn" class="style-btn" onclick="setPlayStyle('flip')">🔄 翻卡搶答</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mode-grid">
+        <button class="mode-btn primary" onclick="startGame(3, '現場快閃闖關')">
+          <div>
+            <div class="m-title">⚡ 現場快閃闖關</div>
+            <div class="m-sub">隨機抽選 3 題，適合活動攤位掃碼挑戰</div>
+          </div>
+          <span class="m-badge">3 題過關</span>
+        </button>
+
+        <button class="mode-btn secondary" onclick="startGame(5, '標準挑戰')">
+          <div>
+            <div class="m-title">🎯 標準挑戰模式</div>
+            <div class="m-sub">隨機抽選 5 題，含進階趣味諧音</div>
+          </div>
+          <span class="m-badge">隨機 5 題</span>
+        </button>
+
+        <button class="mode-btn secondary" onclick="startGame(16, '全圖鑑挑戰')">
+          <div>
+            <div class="m-title">🏆 全圖鑑 16 題挑戰</div>
+            <div class="m-sub">完整收藏全部手繪題目與 7～8 字魔王題</div>
+          </div>
+          <span class="m-badge">全部 16 題</span>
+        </button>
+      </div>
+
+      <div class="footer-note">
+        <button id="soundToggleCover" class="icon-pill-btn" onclick="toggleSound()">🔊 音效：開</button>
+        <span>免登入・不收集個人資料</span>
+      </div>
+    </section>
+
+    <!-- ========== 2. GAME SCREEN ========== -->
+    <section id="screenGame" class="screen">
+      <div class="top-bar">
+        <button class="icon-pill-btn" onclick="goHome()">🏠 首頁</button>
+        <div class="progress-wrap">
+          <div id="progressText" class="progress-text">第 1 / 3 題</div>
+          <div class="progress-bar-bg">
+            <div id="progressFill" class="progress-bar-fill"></div>
+          </div>
+        </div>
+        <button id="soundToggleGame" class="icon-pill-btn" onclick="toggleSound()">🔊</button>
+      </div>
+
+      <!-- 3D Flip Card -->
+      <div class="card-scene">
+        <div id="cardFlipper" class="card-flipper">
+          <div class="card-face front">
+            <span id="qBadge" class="card-badge">看圖猜 4 字</span>
+            <img id="qImg" src="" alt="題目圖片" />
+            <button class="zoom-btn" onclick="openLightbox('front')">🔍 放大</button>
+          </div>
+          <div class="card-face back">
+            <span class="card-badge answer-tag">✨ 創意解答</span>
+            <img id="aImg" src="" alt="解答圖片" />
+            <button class="zoom-btn" onclick="openLightbox('back')">🔍 放大</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel -->
+      <div class="panel-box">
+        <!-- Spell Mode Area -->
+        <div id="spellArea">
+          <div id="hintMsg" class="hint-msg">請點選下方字卡，拼出圖中隱藏的成語！</div>
+          <div id="answerSlots" class="answer-slots"></div>
+          <div id="tilePool" class="tile-pool"></div>
+          <div class="action-row">
+            <button class="btn btn-soft" onclick="giveHint()">💡 提示一字</button>
+            <button class="btn btn-soft" onclick="clearInput()">🧹 清除</button>
+            <button class="btn btn-warn" onclick="revealAnswer(false)">👀 看解答</button>
+          </div>
+        </div>
+
+        <!-- Flashcard Mode Area -->
+        <div id="flashcardArea" class="flashcard-panel">
+          <div id="flashPrompt" style="font-size:0.95rem; font-weight:800; color:var(--green-dark);">
+            和夥伴一起猜猜看，準備好就翻面揭曉答案！
+          </div>
+          <div class="action-row" style="width:100%; margin-top:4px;">
+            <button id="flashFlipBtn" class="btn btn-blue btn-flex" onclick="toggleFlashcardFlip()">🔄 翻開解答</button>
+            <button id="flashNextBtn" class="btn btn-primary btn-flex" style="display:none;" onclick="nextQuestion()">下一題 ➡️</button>
+          </div>
+        </div>
+
+        <!-- Revealed Area (Spell Mode after solving/revealing) -->
+        <div id="revealedArea" class="revealed-box">
+          <div id="revealedStatus" style="font-size:0.92rem; font-weight:800; color:var(--green-dark);">🎉 太厲害了，完全正確！</div>
+          <div id="revealedText" class="revealed-answer-pill">先苦後甘</div>
+          <p class="revealed-tip">上方圖片已翻轉為原創諧音解答，可點擊「放大」細看喔！</p>
+          <div class="action-row" style="width:100%; margin-top:6px;">
+            <button class="btn btn-soft" onclick="toggleCardFlipManual()">🔄 翻面看題目</button>
+            <button id="nextBtn" class="btn btn-primary btn-flex" onclick="nextQuestion()">下一題 ➡️</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 3. PASS / COMPLETION SCREEN ========== -->
+    <section id="screenPass" class="screen">
+      <div class="pass-card">
+        <div class="pass-img-wrap">
+          <img src="./images/34.jpg" alt="恭喜完成任務" />
+        </div>
+
+        <!-- Live Anti-Screenshot Bar -->
+        <div class="verify-strip">
+          <div class="live-clock-col">
+            <div class="live-dot-row">
+              <span class="live-dot"></span>
+              <span>即時通關驗證・動態防偽</span>
+            </div>
+            <div id="liveTime" class="live-time">00:00:00</div>
+            <div id="liveDate" class="live-date">2026/01/01 ・ 驗證碼 #0000</div>
+          </div>
+          <div class="holo-seal" aria-hidden="true">
+            <div class="holo-ring"></div>
+            <div class="holo-inner">
+              <span>通關</span>
+              <span class="big">PASS</span>
+              <span>LIVE</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">挑戰模式</div>
+            <div id="statMode" class="stat-val">3 題快閃</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">完成進度</div>
+            <div id="statScore" class="stat-val">3 / 3 題</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">挑戰耗時</div>
+            <div id="statTime" class="stat-val">00:45</div>
+          </div>
+        </div>
+
+        <div class="redeem-area">
+          <button id="redeemBtn" class="redeem-btn" onclick="openRedeemModal()">
+            📌 現場關主核銷蓋章（限關主點擊）
+          </button>
+          <div id="redeemedStamp" class="redeemed-stamp">
+            ✅ 已完成現場兌獎核銷<br />
+            <span id="redeemTimeText" style="font-size:0.8rem; font-weight:700;"></span>
+          </div>
+        </div>
+
+        <div class="action-row" style="margin-bottom: 14px;">
+          <button class="btn btn-soft btn-flex" onclick="goHome()">🏠 回首頁</button>
+          <button class="btn btn-primary btn-flex" onclick="replayCurrentMode()">🎲 再玩一次</button>
+        </div>
+
+        <div class="wave-container">
+          <div class="wave w1"></div>
+          <div class="wave w2"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Image Zoom Lightbox -->
+  <div id="lightbox" class="lightbox" onclick="closeLightbox()">
+    <img id="lightboxImg" src="" alt="放大檢視" onclick="event.stopPropagation()" />
+    <button class="lightbox-close" onclick="closeLightbox()">✕ 關閉放大</button>
+  </div>
+
+  <!-- Staff Redeem Confirmation Modal -->
+  <div id="redeemModal" class="modal-backdrop">
+    <div class="modal-box">
+      <h3>📌 現場關主核銷確認</h3>
+      <p>此功能僅供攤位工作人員／小關主兌獎時蓋章使用。確認已完成兌獎並蓋上核銷印記嗎？</p>
+      <div class="action-row">
+        <button class="btn btn-soft btn-flex" onclick="closeRedeemModal()">取消</button>
+        <button class="btn btn-warn btn-flex" onclick="confirmRedeem()">確認核銷蓋章</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ========= 題庫資料（完全對應 document.pdf 34 頁） =========
+    const QUESTION_BANK = [
+      { id: 1,  qImg: './images/02.jpg', aImg: './images/03.jpg', answer: '先苦後甘', decoys: '甜酸辣樂成敗' },
+      { id: 2,  qImg: './images/04.jpg', aImg: './images/05.jpg', answer: '厚此薄彼', decoys: '尺筆重輕深淺' },
+      { id: 3,  qImg: './images/06.jpg', aImg: './images/07.jpg', answer: '先禮後兵', decoys: '物軍戰和將帥' },
+      { id: 4,  qImg: './images/08.jpg', aImg: './images/09.jpg', answer: '秋後算帳', decoys: '楓葉盤珠冬春' },
+      { id: 5,  qImg: './images/10.jpg', aImg: './images/11.jpg', answer: '後來居上', decoys: '車前下快跑贏' },
+      { id: 6,  qImg: './images/12.jpg', aImg: './images/13.jpg', answer: '爭先恐後', decoys: '鮮龍魚搶怕前' },
+      { id: 7,  qImg: './images/14.jpg', aImg: './images/15.jpg', answer: '茶餘飯後', decoys: '魚碗湯酒杯水' },
+      { id: 8,  qImg: './images/16.jpg', aImg: './images/17.jpg', answer: '厚顏無恥', decoys: '齒牙臉色有笑' },
+      { id: 9,  qImg: './images/18.jpg', aImg: './images/19.jpg', answer: '長江後浪推前浪', decoys: '河海水波流' },
+      { id: 10, qImg: './images/20.jpg', aImg: './images/21.jpg', answer: '後會有期', decoys: '繪畫日月年約' },
+      { id: 11, qImg: './images/22.jpg', aImg: './images/23.jpg', answer: '螳螂捕蟬黃雀在後', decoys: '樹鳥蟲飛' },
+      { id: 12, qImg: './images/24.jpg', aImg: './images/25.jpg', answer: '后羿射日', decoys: '弓箭陽月星光' },
+      { id: 13, qImg: './images/26.jpg', aImg: './images/27.jpg', answer: '雨後春筍', decoys: '傘竹水夏秋苗' },
+      { id: 14, qImg: './images/28.jpg', aImg: './images/29.jpg', answer: '放馬後炮', decoys: '花砲跑奔雷火' },
+      { id: 15, qImg: './images/30.jpg', aImg: './images/31.jpg', answer: '天高地厚', decoys: '藍白雲山海寬' },
+      { id: 16, qImg: './images/32.jpg', aImg: './images/33.jpg', answer: '先斬後奏', decoys: '仙刀笛樂劍吹' }
+    ];
+
+    // ========= 狀態管理 =========
+    let playStyle = 'spell'; // 'spell' or 'flip'
+    let soundEnabled = true;
+    let currentModeCount = 3;
+    let currentModeLabel = '3 題快閃';
+    let sessionQuestions = [];
+    let currentIndex = 0;
+    let solvedCount = 0;
+    let hintsUsed = 0;
+    let startTimestamp = 0;
+    let clockTimer = null;
+    let verifyCode = '0000';
+
+    // 單題作答狀態（用唯一 tileId 支援重複字如「長江後浪推前浪」）
+    let currentTiles = [];   // [{ id, char, used }]
+    let slotValues = [];     // [null | { tileId, char, locked }]
+    let isRevealed = false;
+    let isFlipped = false;
+
+    // ========= Web Audio 合成音效 =========
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type = 'sine', gainVal = 0.14, delay = 0) {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    function sfxClick() { playTone(560, 0.07, 'triangle', 0.1); }
+    function sfxPopBack() { playTone(380, 0.07, 'sine', 0.08); }
+    function sfxWrong() {
+      playTone(220, 0.14, 'sawtooth', 0.08, 0);
+      playTone(185, 0.18, 'sawtooth', 0.08, 0.12);
+    }
+    function sfxCorrect() {
+      playTone(523.25, 0.12, 'triangle', 0.14, 0);
+      playTone(659.25, 0.12, 'triangle', 0.14, 0.09);
+      playTone(783.99, 0.16, 'triangle', 0.14, 0.18);
+      playTone(1046.5, 0.28, 'triangle', 0.15, 0.28);
+    }
+    function sfxFanfare() {
+      [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5].forEach((f, idx) => {
+        playTone(f, idx === 5 ? 0.45 : 0.13, 'triangle', 0.15, idx * 0.11);
+      });
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundToggleCover').textContent = soundEnabled ? '🔊 音效：開' : '🔇 音效：關';
+      document.getElementById('soundToggleGame').textContent = soundEnabled ? '🔊' : '🔇';
+      if (soundEnabled) sfxClick();
+    }
+
+    function setPlayStyle(style) {
+      playStyle = style;
+      document.getElementById('styleSpellBtn').classList.toggle('active', style === 'spell');
+      document.getElementById('styleFlipBtn').classList.toggle('active', style === 'flip');
+      sfxClick();
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      if (id !== 'screenPass' && clockTimer) {
+        clearInterval(clockTimer);
+        clockTimer = null;
+      }
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function goHome() {
+      sfxClick();
+      showScreen('screenCover');
+    }
+
+    // ========= 遊戲流程 =========
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function startGame(count, label) {
+      sfxClick();
+      currentModeCount = count;
+      currentModeLabel = count === 3 ? '3 題快閃' : (count === 5 ? '5 題標準' : '16 題全破');
+
+      if (count < QUESTION_BANK.length) {
+        // 現場快閃 3 題優先抽 4 字題為主，偶爾穿插長題增加驚喜；5 題完全隨機
+        if (count === 3) {
+          const shortQs = shuffleArray(QUESTION_BANK.filter(q => q.answer.length === 4));
+          sessionQuestions = shortQs.slice(0, 3);
+        } else {
+          sessionQuestions = shuffleArray(QUESTION_BANK).slice(0, count);
+        }
+      } else {
+        sessionQuestions = shuffleArray(QUESTION_BANK);
+      }
+
+      currentIndex = 0;
+      solvedCount = 0;
+      hintsUsed = 0;
+      startTimestamp = Date.now();
+      showScreen('screenGame');
+      loadQuestion();
+    }
+
+    function replayCurrentMode() {
+      startGame(currentModeCount, currentModeLabel);
+    }
+
+    function preloadImg(src) {
+      if (!src) return;
+      const img = new Image();
+      img.src = src;
+    }
+
+    function loadQuestion() {
+      const q = sessionQuestions[currentIndex];
+      const total = sessionQuestions.length;
+      const ansChars = Array.from(q.answer);
+
+      // Update Progress
+      document.getElementById('progressText').textContent = `第 ${currentIndex + 1} / ${total} 題`;
+      document.getElementById('progressFill').style.width = `${((currentIndex + 1) / total) * 100}%`;
+
+      // Reset Flip Card
+      isFlipped = false;
+      isRevealed = false;
+      document.getElementById('cardFlipper').classList.remove('is-flipped');
+
+      const badge = document.getElementById('qBadge');
+      if (ansChars.length > 4) {
+        badge.textContent = `🔥 魔王題・猜 ${ansChars.length} 字`;
+        badge.className = 'card-badge boss';
+      } else {
+        badge.textContent = `看圖猜 ${ansChars.length} 字`;
+        badge.className = 'card-badge';
+      }
+
+      document.getElementById('qImg').src = q.qImg;
+      document.getElementById('aImg').src = q.aImg;
+
+      // 預載本題解答與下一題題目，讓翻面與換題零延遲
+      preloadImg(q.aImg);
+      if (currentIndex + 1 < total) {
+        preloadImg(sessionQuestions[currentIndex + 1].qImg);
+      } else {
+        preloadImg('./images/34.jpg');
+      }
+
+      // 切換介面（點字拼詞 vs 翻卡搶答）
+      const spellArea = document.getElementById('spellArea');
+      const flashArea = document.getElementById('flashcardArea');
+      const revealedArea = document.getElementById('revealedArea');
+
+      revealedArea.classList.remove('show');
+
+      if (playStyle === 'flip') {
+        spellArea.style.display = 'none';
+        flashArea.classList.add('show');
+        document.getElementById('flashPrompt').textContent = `這張圖藏著「${ansChars.length} 個字」的成語／俗諺，猜猜看！`;
+        document.getElementById('flashFlipBtn').textContent = '🔄 翻開解答';
+        document.getElementById('flashNextBtn').style.display = 'none';
+        document.getElementById('flashNextBtn').textContent = (currentIndex === total - 1) ? '領取通關認證 🎉' : '下一題 ➡️';
+        return;
+      }
+
+      // 點字拼詞模式初始化
+      spellArea.style.display = 'block';
+      flashArea.classList.remove('show');
+
+      const hintMsg = document.getElementById('hintMsg');
+      hintMsg.className = 'hint-msg';
+      hintMsg.textContent = '請點選下方字卡，拼出圖中隱藏的成語！';
+
+      const decoyChars = Array.from(q.decoys);
+      const rawPool = [...ansChars, ...decoyChars].map((ch, idx) => ({
+        id: idx,
+        char: ch,
+        used: false
+      }));
+      currentTiles = shuffleArray(rawPool);
+      slotValues = new Array(ansChars.length).fill(null);
+
+      renderSlots();
+      renderTilePool();
+    }
+
+    function renderSlots() {
+      const q = sessionQuestions[currentIndex];
+      const len = Array.from(q.answer).length;
+      const container = document.getElementById('answerSlots');
+      container.className = len > 4 ? 'answer-slots long-word' : 'answer-slots';
+      container.innerHTML = '';
+
+      slotValues.forEach((val, idx) => {
+        const div = document.createElement('div');
+        div.className = 'slot';
+        if (val) {
+          div.textContent = val.char;
+          div.classList.add(val.locked ? 'locked' : 'filled');
+          if (!val.locked && !isRevealed) {
+            div.onclick = () => removeSlot(idx);
+          }
+        }
+        container.appendChild(div);
+      });
+    }
+
+    function renderTilePool() {
+      const container = document.getElementById('tilePool');
+      container.className = currentTiles.length > 10 ? 'tile-pool cols-6' : 'tile-pool';
+      container.innerHTML = '';
+
+      currentTiles.forEach(tile => {
+        const btn = document.createElement('button');
+        btn.className = 'char-tile' + (tile.used ? ' used' : '');
+        btn.textContent = tile.char;
+        btn.disabled = tile.used || isRevealed;
+        btn.onclick = () => pickTile(tile.id);
+        container.appendChild(btn);
+      });
+    }
+
+    function pickTile(tileId) {
+      if (isRevealed) return;
+      const emptyIdx = slotValues.findIndex(v => v === null);
+      if (emptyIdx === -1) return;
+
+      const tile = currentTiles.find(t => t.id === tileId);
+      if (!tile || tile.used) return;
+
+      sfxClick();
+      tile.used = true;
+      slotValues[emptyIdx] = { tileId: tile.id, char: tile.char, locked: false };
+      renderSlots();
+      renderTilePool();
+
+      // 若已填滿所有空格，自動檢查答案
+      if (slotValues.every(v => v !== null)) {
+        checkSpellAnswer();
+      }
+    }
+
+    function removeSlot(slotIdx) {
+      if (isRevealed) return;
+      const item = slotValues[slotIdx];
+      if (!item || item.locked) return;
+
+      sfxPopBack();
+      const tile = currentTiles.find(t => t.id === item.tileId);
+      if (tile) tile.used = false;
+      slotValues[slotIdx] = null;
+      renderSlots();
+      renderTilePool();
+
+      const hintMsg = document.getElementById('hintMsg');
+      hintMsg.className = 'hint-msg';
+      hintMsg.textContent = '請點選下方字卡，拼出圖中隱藏的成語！';
+    }
+
+    function clearInput() {
+      if (isRevealed) return;
+      sfxPopBack();
+      slotValues.forEach((item, idx) => {
+        if (item && !item.locked) {
+          const tile = currentTiles.find(t => t.id === item.tileId);
+          if (tile) tile.used = false;
+          slotValues[idx] = null;
+        }
+      });
+      renderSlots();
+      renderTilePool();
+    }
+
+    function giveHint() {
+      if (isRevealed) return;
+      const q = sessionQuestions[currentIndex];
+      const ansChars = Array.from(q.answer);
+
+      // 找出第一個尚未填對或空白的格子
+      let targetIdx = slotValues.findIndex((v, i) => !v || v.char !== ansChars[i]);
+      if (targetIdx === -1) return;
+
+      // 先把該格原本錯誤的字退回字池
+      if (slotValues[targetIdx]) {
+        const oldTile = currentTiles.find(t => t.id === slotValues[targetIdx].tileId);
+        if (oldTile) oldTile.used = false;
+        slotValues[targetIdx] = null;
+      }
+
+      const neededChar = ansChars[targetIdx];
+      // 找一個未使用的正確字卡；若剛好被填在後面錯誤的位置，把它抽回來
+      let matchTile = currentTiles.find(t => t.char === neededChar && !t.used);
+      if (!matchTile) {
+        const wrongPos = slotValues.findIndex((v, i) => v && !v.locked && v.char === neededChar && ansChars[i] !== neededChar);
+        if (wrongPos !== -1) {
+          const reclaimedId = slotValues[wrongPos].tileId;
+          slotValues[wrongPos] = null;
+          matchTile = currentTiles.find(t => t.id === reclaimedId);
+          if (matchTile) matchTile.used = false;
+        }
+      }
+
+      if (matchTile) {
+        hintsUsed++;
+        sfxClick();
+        matchTile.used = true;
+        slotValues[targetIdx] = { tileId: matchTile.id, char: matchTile.char, locked: true };
+        renderSlots();
+        renderTilePool();
+
+        const hintMsg = document.getElementById('hintMsg');
+        hintMsg.className = 'hint-msg';
+        hintMsg.textContent = `💡 已幫你鎖定第 ${targetIdx + 1} 個字「${neededChar}」！`;
+
+        if (slotValues.every(v => v !== null)) {
+          checkSpellAnswer();
+        }
+      }
+    }
+
+    function checkSpellAnswer() {
+      const q = sessionQuestions[currentIndex];
+      const userStr = slotValues.map(v => v.char).join('');
+      const hintMsg = document.getElementById('hintMsg');
+
+      if (userStr === q.answer) {
+        // 答對！
+        document.querySelectorAll('.slot').forEach(s => s.classList.add('correct'));
+        sfxCorrect();
+        launchConfetti(45);
+        setTimeout(() => revealAnswer(true), 320);
+      } else {
+        sfxWrong();
+        hintMsg.className = 'hint-msg error';
+        hintMsg.textContent = '差一點點！點擊上方字格可以退回重拼，或點「提示一字」喔！';
+        const slotsEl = document.getElementById('answerSlots');
+        slotsEl.classList.remove('shake');
+        void slotsEl.offsetWidth;
+        slotsEl.classList.add('shake');
+      }
+    }
+
+    function revealAnswer(isCorrect) {
+      if (isRevealed) return;
+      isRevealed = true;
+      isFlipped = true;
+      if (isCorrect) solvedCount++;
+
+      const q = sessionQuestions[currentIndex];
+      document.getElementById('cardFlipper').classList.add('is-flipped');
+      document.getElementById('spellArea').style.display = 'none';
+
+      const revealedArea = document.getElementById('revealedArea');
+      revealedArea.classList.add('show');
+      document.getElementById('revealedStatus').textContent = isCorrect
+        ? '🎉 太厲害了，完全答對！'
+        : '✨ 解答揭曉！原來藏在這裡～';
+      document.getElementById('revealedText').textContent = q.answer;
+      document.getElementById('nextBtn').textContent =
+        (currentIndex === sessionQuestions.length - 1) ? '領取通關認證 🎉' : '下一題 ➡️';
+    }
+
+    function toggleCardFlipManual() {
+      sfxClick();
+      isFlipped = !isFlipped;
+      document.getElementById('cardFlipper').classList.toggle('is-flipped', isFlipped);
+    }
+
+    // 翻卡搶答模式控制
+    function toggleFlashcardFlip() {
+      sfxClick();
+      isFlipped = !isFlipped;
+      document.getElementById('cardFlipper').classList.toggle('is-flipped', isFlipped);
+      if (isFlipped) {
+        if (!isRevealed) {
+          isRevealed = true;
+          solvedCount++;
+          sfxCorrect();
+        }
+        const q = sessionQuestions[currentIndex];
+        document.getElementById('flashPrompt').textContent = `答案：${q.answer}（可再點一次翻回題目對照）`;
+        document.getElementById('flashFlipBtn').textContent = '🔄 翻回題目';
+        document.getElementById('flashNextBtn').style.display = 'inline-flex';
+      } else {
+        document.getElementById('flashFlipBtn').textContent = '🔄 翻看解答';
+      }
+    }
+
+    function nextQuestion() {
+      sfxClick();
+      if (currentIndex < sessionQuestions.length - 1) {
+        currentIndex++;
+        loadQuestion();
+      } else {
+        showPassScreen();
+      }
+    }
+
+    // ========= 通關認證畫面（四重防截圖） =========
+    function showPassScreen() {
+      showScreen('screenPass');
+      sfxFanfare();
+      launchConfetti(90);
+
+      const elapsedSec = Math.max(1, Math.floor((Date.now() - startTimestamp) / 1000));
+      const mm = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+      const ss = String(elapsedSec % 60).padStart(2, '0');
+
+      verifyCode = String(Math.floor(1000 + Math.random() * 9000));
+      document.getElementById('statMode').textContent = currentModeLabel;
+      document.getElementById('statScore').textContent = `${solvedCount} / ${sessionQuestions.length} 題`;
+      document.getElementById('statTime').textContent = `${mm}:${ss}`;
+
+      // Reset Redeem UI
+      document.getElementById('redeemBtn').style.display = 'block';
+      document.getElementById('redeemedStamp').classList.remove('show');
+
+      updateLiveClock();
+      clockTimer = setInterval(updateLiveClock, 1000);
+    }
+
+    function updateLiveClock() {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const timeStr = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      const dateStr = `${now.getFullYear()}/${pad(now.getMonth() + 1)}/${pad(now.getDate())} ・ 單次碼 #${verifyCode}`;
+      document.getElementById('liveTime').textContent = timeStr;
+      document.getElementById('liveDate').textContent = dateStr;
+    }
+
+    function openRedeemModal() {
+      sfxClick();
+      document.getElementById('redeemModal').classList.add('open');
+    }
+
+    function closeRedeemModal() {
+      document.getElementById('redeemModal').classList.remove('open');
+    }
+
+    function confirmRedeem() {
+      closeRedeemModal();
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const stampTime = `${now.getFullYear()}/${pad(now.getMonth()+1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      document.getElementById('redeemBtn').style.display = 'none';
+      document.getElementById('redeemTimeText').textContent = `核銷時間：${stampTime}（#${verifyCode}）`;
+      document.getElementById('redeemedStamp').classList.add('show');
+      sfxCorrect();
+    }
+
+    // ========= 圖片放大檢視 =========
+    function openLightbox(side) {
+      const src = side === 'back' ? document.getElementById('aImg').src : document.getElementById('qImg').src;
+      document.getElementById('lightboxImg').src = src;
+      document.getElementById('lightbox').classList.add('open');
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightbox').classList.remove('open');
+    }
+
+    // ========= 輕量彩帶動畫 =========
+    function launchConfetti(count) {
+      const canvas = document.getElementById('confettiCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#74b12f', '#5bb7dc', '#f59e0b', '#e86b51', '#facc15', '#a855f7'];
+      const pieces = Array.from({ length: count }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 80,
+        w: 7 + Math.random() * 6,
+        h: 5 + Math.random() * 5,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        vx: (Math.random() - 0.5) * 4,
+        vy: 3 + Math.random() * 4.5,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.2
+      }));
+
+      let frames = 0;
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vrot;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+        frames++;
+        if (frames < 110) {
+          requestAnimationFrame(draw);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      requestAnimationFrame(draw);
+    }
+  </script>
+</body>
+</html>

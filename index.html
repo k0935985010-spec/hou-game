@@ -577,6 +577,39 @@
       border: 1.5px solid #fde68a;
     }
 
+    
+    .btn-pun {
+      background: #e6f6fc;
+      color: #1d6f94;
+      border: 1.5px solid #b3e1f2;
+    }
+
+    .btn-pun.shown {
+      background: #f0f9fc;
+      color: #6b9cb3;
+      border-color: #d4ecf6;
+    }
+
+    .pun-hint-box {
+      display: none;
+      background: #eff9fd;
+      border: 1.5px solid #bae2f2;
+      border-left: 4px solid #3ea6d1;
+      border-radius: 12px;
+      padding: 9px 12px;
+      margin-bottom: 10px;
+      font-size: 0.85rem;
+      line-height: 1.48;
+      color: #1f4e63;
+      font-weight: 700;
+      text-align: left;
+      animation: fadeSlideIn 0.25s ease;
+    }
+
+    .pun-hint-box.show {
+      display: block;
+    }
+
     .btn-hint.exhausted {
       background: #f3f4f6;
       color: #9ca3af;
@@ -1089,11 +1122,13 @@
         <!-- Spell Mode Area（方案一：已移除「看解答」，改為限量提示＋清除） -->
         <div id="spellArea">
           <div id="hintMsg" class="hint-msg">請點選下方字卡，拼出圖中隱藏的成語或俗諺！</div>
+          <div id="punHintBox" class="pun-hint-box"></div>
           <div id="answerSlots" class="answer-slots"></div>
           <div id="tilePool" class="tile-pool"></div>
           <div class="action-row">
-            <button id="hintBtn" class="btn btn-hint btn-flex" onclick="giveHint()">💡 提示一字 (剩 2 次)</button>
-            <button class="btn btn-soft btn-flex" onclick="clearInput()">🧹 清除重拼</button>
+            <button id="punHintBtn" class="btn btn-pun" onclick="showPunHint()">🗣️ 諧音提示</button>
+            <button id="hintBtn" class="btn btn-hint btn-flex" onclick="giveHint()">💡 提示一字 (剩 2)</button>
+            <button class="btn btn-soft" onclick="clearInput()">🧹 清除</button>
           </div>
         </div>
 
@@ -1102,7 +1137,9 @@
           <div id="flashPrompt" style="font-size:0.95rem; font-weight:800; color:var(--green-dark);">
             和夥伴一起猜猜看，準備好就翻面揭曉答案！
           </div>
+          <div id="flashPunHintBox" class="pun-hint-box" style="width:100%;"></div>
           <div class="action-row" style="width:100%; margin-top:4px;">
+            <button id="flashPunBtn" class="btn btn-pun" onclick="showFlashPunHint()">🗣️ 諧音提示</button>
             <button id="flashFlipBtn" class="btn btn-blue btn-flex" onclick="toggleFlashcardFlip()">🔄 翻開解答</button>
             <button id="flashNextBtn" class="btn btn-primary btn-flex" style="display:none;" onclick="nextQuestion()">下一題 ➡️</button>
           </div>
@@ -1218,50 +1255,51 @@
       COVER_IMG: './images/01.jpg',
       PASS_IMG:  './images/74.jpg',
       SHOW_FLIP_MODE: false,
+      SHOW_PUN_HINT: true,  // 是否顯示「🗣️ 諧音提示」按鈕（true = 顯示；false = 隱藏）
       HINTS_BY_MODE: {
-        3: 2,     // 3 題快閃：整局最多 2 次提示
-        5: 3,     // 5 題標準：整局最多 3 次提示
-        all: 6    // 全圖鑑模式：整局最多 6 次提示
+        3: 2,     // 3 題快閃：整局最多 2 次提示一字
+        5: 3,     // 5 題標準：整局最多 3 次提示一字
+        all: 6    // 全圖鑑模式：整局最多 6 次提示一字
       }
     };
 
     const QUESTION_BANK = [
-      { id:  1, qImg: './images/02.jpg', aImg: './images/03.jpg', answer: '先苦後甘', decoys: '甜酸辣樂成敗' },
-      { id:  2, qImg: './images/04.jpg', aImg: './images/05.jpg', answer: '厚此薄彼', decoys: '尺筆重輕深淺' },
-      { id:  3, qImg: './images/06.jpg', aImg: './images/07.jpg', answer: '先禮後兵', decoys: '物軍戰和將帥' },
-      { id:  4, qImg: './images/08.jpg', aImg: './images/09.jpg', answer: '秋後算帳', decoys: '楓葉盤珠冬春' },
-      { id:  5, qImg: './images/10.jpg', aImg: './images/11.jpg', answer: '後來居上', decoys: '車前下快跑贏' },
-      { id:  6, qImg: './images/12.jpg', aImg: './images/13.jpg', answer: '爭先恐後', decoys: '鮮龍魚搶怕前' },
-      { id:  7, qImg: './images/14.jpg', aImg: './images/15.jpg', answer: '茶餘飯後', decoys: '魚碗湯酒杯水' },
-      { id:  8, qImg: './images/16.jpg', aImg: './images/17.jpg', answer: '厚顏無恥', decoys: '齒牙臉色有笑' },
-      { id:  9, qImg: './images/18.jpg', aImg: './images/19.jpg', answer: '長江後浪推前浪', decoys: '河海水波流' },
-      { id: 10, qImg: './images/20.jpg', aImg: './images/21.jpg', answer: '後會有期', decoys: '繪畫日月年約' },
-      { id: 11, qImg: './images/22.jpg', aImg: './images/23.jpg', answer: '螳螂捕蟬黃雀在後', decoys: '樹鳥蟲飛' },
-      { id: 12, qImg: './images/24.jpg', aImg: './images/25.jpg', answer: '后羿射日', decoys: '弓箭陽月星光' },
-      { id: 13, qImg: './images/26.jpg', aImg: './images/27.jpg', answer: '雨後春筍', decoys: '傘竹水夏秋苗' },
-      { id: 14, qImg: './images/28.jpg', aImg: './images/29.jpg', answer: '放馬後炮', decoys: '花砲跑奔雷火' },
-      { id: 15, qImg: './images/30.jpg', aImg: './images/31.jpg', answer: '天高地厚', decoys: '藍白雲山海寬' },
-      { id: 16, qImg: './images/32.jpg', aImg: './images/33.jpg', answer: '先斬後奏', decoys: '仙刀笛樂劍吹' },
-      { id: 17, qImg: './images/34.jpg', aImg: './images/35.jpg', answer: '忠厚老實', decoys: '鐘點時十誠信' },
-      { id: 18, qImg: './images/36.jpg', aImg: './images/37.jpg', answer: '後顧之憂', decoys: '好指樂悲前愁' },
-      { id: 19, qImg: './images/38.jpg', aImg: './images/39.jpg', answer: '宅心仁厚', decoys: '屋新人善愛家' },
-      { id: 20, qImg: './images/40.jpg', aImg: './images/41.jpg', answer: '承先啟後', decoys: '乘仙騎雲飛前' },
-      { id: 21, qImg: './images/42.jpg', aImg: './images/43.jpg', answer: '恭候大駕', decoys: '公打架拳小車' },
-      { id: 22, qImg: './images/44.jpg', aImg: './images/45.jpg', answer: '無可厚非', decoys: '樂飛羽翅有是' },
-      { id: 23, qImg: './images/46.jpg', aImg: './images/47.jpg', answer: '事後諸葛', decoys: '四孔明船箭羽' },
-      { id: 24, qImg: './images/48.jpg', aImg: './images/49.jpg', answer: '邂逅相逢', decoys: '蟹縫針線遇見' },
-      { id: 25, qImg: './images/50.jpg', aImg: './images/51.jpg', answer: '前因後果', decoys: '鷹鳥樹實結由' },
-      { id: 26, qImg: './images/52.jpg', aImg: './images/53.jpg', answer: '邂逅相遇', decoys: '蟹芋香逢見重' },
-      { id: 27, qImg: './images/54.jpg', aImg: './images/55.jpg', answer: '劫後餘生', decoys: '魚死神鐮刀活' },
-      { id: 28, qImg: './images/56.jpg', aImg: './images/57.jpg', answer: '拋之腦後', decoys: '丟忘頭手向前' },
-      { id: 29, qImg: './images/58.jpg', aImg: './images/59.jpg', answer: '先來後到', decoys: '仙神終點跑線' },
-      { id: 30, qImg: './images/60.jpg', aImg: './images/61.jpg', answer: '思前想後', decoys: '錢幣銀夢頭念' },
-      { id: 31, qImg: './images/62.jpg', aImg: './images/63.jpg', answer: '驢前馬後', decoys: '錢袋牛羊車步' },
-      { id: 32, qImg: './images/64.jpg', aImg: './images/65.jpg', answer: '侯賽雷', decoys: '電風雨臭厲害強' },
-      { id: 33, qImg: './images/66.jpg', aImg: './images/67.jpg', answer: '厚德載金', decoys: '功寶銀物福財' },
-      { id: 34, qImg: './images/68.jpg', aImg: './images/69.jpg', answer: '後起之秀', decoys: '床睡鬧鐘網台' },
-      { id: 35, qImg: './images/70.jpg', aImg: './images/71.jpg', answer: '無可厚非', decoys: '樂飛翅天使有' },
-      { id: 36, qImg: './images/72.jpg', aImg: './images/73.jpg', answer: '三思而後行', decoys: '一二想走步' }
+      { id:  1, qImg: './images/02.jpg', aImg: './images/03.jpg', answer: '先苦後甘', decoys: '甜酸辣樂成敗', hint: '苦瓜排在最前面，中間是「鱟（後）」，後面是「柑橘（甘）」，照順序念念看！' },
+      { id:  2, qImg: './images/04.jpg', aImg: './images/05.jpg', answer: '厚此薄彼', decoys: '尺筆重輕深淺', hint: '左邊是一把印著「鱟（厚）」的「尺（此）」，右邊是一支軟趴趴的「薄筆（彼）」！' },
+      { id:  3, qImg: './images/06.jpg', aImg: './images/07.jpg', answer: '先禮後兵', decoys: '物軍戰和將帥', hint: '前面堆滿了「禮物（禮）」，後面站著戴鋼盔的「鱟（後）」阿「兵」哥！' },
+      { id:  4, qImg: './images/08.jpg', aImg: './images/09.jpg', answer: '秋後算帳', decoys: '楓葉盤珠冬春', hint: '滿天飄著「秋」天楓葉，一隻「鱟（後）」正忙著撥算盤「算」數！' },
+      { id:  5, qImg: './images/10.jpg', aImg: './images/11.jpg', answer: '後來居上', decoys: '車前下快跑贏', hint: '「鱟（後）」奮力往前衝向終點，位置剛好在紅色小「車（居，古音ㄐㄩ）」的「上」方！' },
+      { id:  6, qImg: './images/12.jpg', aImg: './images/13.jpg', answer: '爭先恐後', decoys: '鮮龍魚搶怕前', hint: '從左到右是壽司店「爭鮮（爭先）」、「恐」龍，和笑咪咪的「鱟（後）」！' },
+      { id:  7, qImg: './images/14.jpg', aImg: './images/15.jpg', answer: '茶餘飯後', decoys: '魚碗湯酒杯水', hint: '桌上有熱「茶」和一條「魚（餘）」，旁邊的「鱟（後）」捧著一碗「飯」！' },
+      { id:  8, qImg: './images/16.jpg', aImg: './images/17.jpg', answer: '厚顏無恥', decoys: '齒牙臉色有笑', hint: '看看這張「鱟（厚）」臉（顏），嘴巴張大竟然一顆牙「齒（恥）」都「無」！' },
+      { id:  9, qImg: './images/18.jpg', aImg: './images/19.jpg', answer: '長江後浪推前浪', decoys: '河海水波流', hint: '7 字魔王題！大河寫著「長江」，後面有「鱟（後）」乘著海「浪」不斷往前推！' },
+      { id: 10, qImg: './images/20.jpg', aImg: './images/21.jpg', answer: '後會有期', decoys: '繪畫日月年約', hint: '「鱟（後）」正拿畫筆「繪（會）」畫一張日曆上的日「期」！' },
+      { id: 11, qImg: './images/22.jpg', aImg: './images/23.jpg', answer: '螳螂捕蟬黃雀在後', decoys: '樹鳥蟲飛', hint: '8 字大魔王題！由左至右有「蟬」、「螳螂」、樹上的「黃雀」，最後面還躲著一隻「鱟（後）」！' },
+      { id: 12, qImg: './images/24.jpg', aImg: './images/25.jpg', answer: '后羿射日', decoys: '弓箭陽月星光', hint: '天空有十個太陽（日），一隻生氣的「鱟（后）」正拉開弓箭準備「射」下去！' },
+      { id: 13, qImg: './images/26.jpg', aImg: './images/27.jpg', answer: '雨後春筍', decoys: '傘竹水夏秋苗', hint: '下過「雨」的地面有積水，「鱟（後）」撐著傘，旁邊冒出好多嫩「竹筍」！' },
+      { id: 14, qImg: './images/28.jpg', aImg: './images/29.jpg', answer: '放馬後炮', decoys: '花砲跑奔雷火', hint: '奔跑的「馬」後面，有一隻「鱟（後）」和一個正在噴彩帶的拉「炮」！' },
+      { id: 15, qImg: './images/30.jpg', aImg: './images/31.jpg', answer: '天高地厚', decoys: '藍白雲山海寬', hint: '上面是高高的「藍天」，下面的「大地」躺著一隻「鱟（厚）」！' },
+      { id: 16, qImg: './images/32.jpg', aImg: './images/33.jpg', answer: '先斬後奏', decoys: '仙刀笛樂劍吹', hint: '左邊「神仙（先）」舉著大刀要「斬」，右邊的「鱟（後）」正在吹直笛演「奏」！' },
+      { id: 17, qImg: './images/34.jpg', aImg: './images/35.jpg', answer: '忠厚老實', decoys: '鐘點時十誠信', hint: '找找圖中的「鬧鐘（忠）」、「長白鬍子的老鱟（厚）」和指針指著「十點（實）」！' },
+      { id: 18, qImg: './images/36.jpg', aImg: './images/37.jpg', answer: '後顧之憂', decoys: '好指樂悲前愁', hint: '把「鱟（後）」、英文「Good（顧）」、「手指（之）」和「Yo（憂）」的諧音連起來念！' },
+      { id: 19, qImg: './images/38.jpg', aImg: './images/39.jpg', answer: '宅心仁厚', decoys: '屋新人善愛家', hint: '閃亮亮的「新住宅（宅心）」、開心的「人（仁）」和「鱟（厚）」，轉成 4 字成語！' },
+      { id: 20, qImg: './images/40.jpg', aImg: './images/41.jpg', answer: '承先啟後', decoys: '乘仙騎雲飛前', hint: '「神仙（先）」正「乘（承）」雲「騎（啟）」著一隻「鱟（後）」，念念看諧音！' },
+      { id: 21, qImg: './images/42.jpg', aImg: './images/43.jpg', answer: '恭候大駕', decoys: '公打架拳小車', hint: '圖中有「公（恭）」的「鱟（候）」正在「打架（大駕）」，轉成同音成語！' },
+      { id: 22, qImg: './images/44.jpg', aImg: './images/45.jpg', answer: '無可厚非', decoys: '樂飛羽翅有是', hint: '左邊是打叉的「可樂」（沒有可樂＝無可），右邊是長出翅膀在「飛（非）」的「鱟（厚）」！' },
+      { id: 23, qImg: './images/46.jpg', aImg: './images/47.jpg', answer: '事後諸葛', decoys: '四孔明船箭羽', hint: '數一數船上有「四（事）」隻「鱟（後）」，旁邊拿羽扇的三國軍師「孔明」姓什麼呢？' },
+      { id: 24, qImg: './images/48.jpg', aImg: './images/49.jpg', answer: '邂逅相逢', decoys: '蟹縫針線遇見', hint: '「螃蟹（邂）」和「鱟（逅）」正拿著針線互相「縫（逢）」補！' },
+      { id: 25, qImg: './images/50.jpg', aImg: './images/51.jpg', answer: '前因後果', decoys: '鷹鳥樹實結由', hint: '注意圖中的「前」字、「老鷹（因）」、「鱟（後）」和果實，連成一句成語！' },
+      { id: 26, qImg: './images/52.jpg', aImg: './images/53.jpg', answer: '邂逅相遇', decoys: '蟹芋香逢見重', hint: '「螃蟹（邂）」和「鱟（逅）」頭上都舉著「香芋（相遇）」，轉成諧音成語！' },
+      { id: 27, qImg: './images/54.jpg', aImg: './images/55.jpg', answer: '劫後餘生', decoys: '魚死神鐮刀活', hint: '右邊死神象徵大「劫」，左邊「鱟（後）」帶著一條「魚（餘）」，想想看逃過一劫的成語！' },
+      { id: 28, qImg: './images/56.jpg', aImg: './images/57.jpg', answer: '拋之腦後', decoys: '丟忘頭手向前', hint: '觀察「拋」的動作、「大腦」和「鱟（後）」，形容把事情忘得一乾二淨！' },
+      { id: 29, qImg: './images/58.jpg', aImg: './images/59.jpg', answer: '先來後到', decoys: '仙神終點跑線', hint: '左邊「神仙（先）」說「我來了」，右邊的「鱟（後）」正衝向終點（到）！' },
+      { id: 30, qImg: './images/60.jpg', aImg: './images/61.jpg', answer: '思前想後', decoys: '錢幣銀夢頭念', hint: '男生正苦惱地思考著左邊滿滿的「錢（前）」和右邊的「鱟（後）」！' },
+      { id: 31, qImg: './images/62.jpg', aImg: './images/63.jpg', answer: '驢前馬後', decoys: '錢袋牛羊車步', hint: '從左到右依序是「驢子」、一大袋「錢（前）」、「馬」和一隻「鱟（後）」！' },
+      { id: 32, qImg: './images/64.jpg', aImg: './images/65.jpg', answer: '侯賽雷', decoys: '電風雨臭厲害強', hint: '3 字廣東話趣味題！把「鱟（侯）」、台語「便便（賽）」和「閃電打雷」連起來念（意指很厲害）！' },
+      { id: 33, qImg: './images/66.jpg', aImg: './images/67.jpg', answer: '厚德載金', decoys: '功寶銀物福財', hint: '結合「鱟（厚）」、「功德」、「載」著金元寶，是一句祝福的 4 字吉語喔！' },
+      { id: 34, qImg: './images/68.jpg', aImg: './images/69.jpg', answer: '後起之秀', decoys: '床睡鬧鐘網台', hint: '左邊是「鱟（後）」早上「起床」，右邊是「蜘蛛（之）」在伸展台走「秀（show）」！' },
+      { id: 35, qImg: './images/70.jpg', aImg: './images/71.jpg', answer: '無可厚非', decoys: '樂飛翅天使有', hint: '左邊是打叉的「可樂」（沒有可樂＝無可），右邊是長著翅膀準備「飛（非）」的「鱟（厚）」！' },
+      { id: 36, qImg: './images/72.jpg', aImg: './images/73.jpg', answer: '三思而後行', decoys: '一二想走步', hint: '5 字成語！形容做事之前要反覆多想幾次，裡面藏著「鱟（後）」喔！' }
     ];
     // ====================== 【自行修改區結束】 ======================
 
@@ -1460,12 +1498,35 @@
     function updateHintButtonUI() {
       const btn = document.getElementById('hintBtn');
       if (hintsRemaining > 0) {
-        btn.textContent = `💡 提示一字 (剩 ${hintsRemaining} 次)`;
+        btn.textContent = `💡 提示一字 (剩 ${hintsRemaining})`;
         btn.classList.remove('exhausted');
       } else {
-        btn.textContent = '💡 提示已用完 (找關主求救)';
+        btn.textContent = '💡 提示已用完';
         btn.classList.add('exhausted');
       }
+    }
+
+    function showPunHint() {
+      if (isRevealed) return;
+      const q = sessionQuestions[currentIndex];
+      const box = document.getElementById('punHintBox');
+      const btn = document.getElementById('punHintBtn');
+      sfxClick();
+      box.textContent = `🗣️ 諧音線索：${q.hint || '仔細找找圖中的「鱟」與周圍物件的讀音聯想！'}`;
+      box.classList.add('show');
+      btn.textContent = '🗣️ 已看線索';
+      btn.classList.add('shown');
+    }
+
+    function showFlashPunHint() {
+      const q = sessionQuestions[currentIndex];
+      const box = document.getElementById('flashPunHintBox');
+      const btn = document.getElementById('flashPunBtn');
+      sfxClick();
+      box.textContent = `🗣️ 諧音線索：${q.hint || '仔細找找圖中的「鱟」與周圍物件的讀音聯想！'}`;
+      box.classList.add('show');
+      btn.textContent = '🗣️ 已看線索';
+      btn.classList.add('shown');
     }
 
     function startGame(count, label) {
@@ -1549,6 +1610,23 @@
       const revealedArea = document.getElementById('revealedArea');
 
       revealedArea.classList.remove('show');
+
+      // 重置本題的「諧音提示」狀態
+      const punBox = document.getElementById('punHintBox');
+      const punBtn = document.getElementById('punHintBtn');
+      const flashPunBox = document.getElementById('flashPunHintBox');
+      const flashPunBtn = document.getElementById('flashPunBtn');
+      punBox.classList.remove('show');
+      punBox.textContent = '';
+      punBtn.textContent = '🗣️ 諧音提示';
+      punBtn.classList.remove('shown');
+      punBtn.style.display = GAME_CONFIG.SHOW_PUN_HINT ? 'inline-flex' : 'none';
+
+      flashPunBox.classList.remove('show');
+      flashPunBox.textContent = '';
+      flashPunBtn.textContent = '🗣️ 諧音提示';
+      flashPunBtn.classList.remove('shown');
+      flashPunBtn.style.display = GAME_CONFIG.SHOW_PUN_HINT ? 'inline-flex' : 'none';
 
       if (playStyle === 'flip' && flipModeVisible) {
         spellArea.style.display = 'none';

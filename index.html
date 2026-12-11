@@ -101,6 +101,7 @@
       font-size: 1.4rem;
       color: var(--green-dark);
       letter-spacing: 1px;
+      cursor: default;
     }
 
     .cover-intro p {
@@ -111,11 +112,26 @@
     }
 
     .pill-row {
-      display: flex;
-      justify-content: center;
-      gap: 8px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
       margin-top: 12px;
-      flex-wrap: wrap;
+    }
+
+    .pill-row.visible {
+      display: flex;
+      animation: fadeSlideIn 0.25s ease;
+    }
+
+    .host-tag {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #2482ab;
+      background: var(--blue-soft);
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(36, 130, 171, 0.22);
     }
 
     .play-style-toggle {
@@ -347,6 +363,10 @@
       background: linear-gradient(135deg, #e86b51, #d9483b);
     }
 
+    .card-badge.special {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+    }
+
     .card-badge.answer-tag {
       background: rgba(75, 124, 26, 0.9);
     }
@@ -386,9 +406,11 @@
       color: var(--ink-muted);
       min-height: 22px;
       margin-bottom: 10px;
+      line-height: 1.4;
     }
 
     .hint-msg.error { color: #d9483b; }
+    .hint-msg.warn  { color: #b45309; }
     .hint-msg.success { color: var(--green-dark); }
 
     .answer-slots {
@@ -397,6 +419,10 @@
       gap: 8px;
       margin-bottom: 14px;
       flex-wrap: nowrap;
+    }
+
+    .answer-slots.med-word {
+      gap: 6px;
     }
 
     .answer-slots.long-word {
@@ -417,6 +443,13 @@
       color: var(--green-dark);
       cursor: pointer;
       transition: all 0.15s ease;
+    }
+
+    .answer-slots.med-word .slot {
+      width: 50px;
+      height: 52px;
+      font-size: 1.4rem;
+      border-radius: 12px;
     }
 
     .answer-slots.long-word .slot {
@@ -536,6 +569,18 @@
       background: #f0f5e8;
       color: var(--green-dark);
       border: 1.5px solid #d5e5be;
+    }
+
+    .btn-hint {
+      background: #fffbeb;
+      color: #b45309;
+      border: 1.5px solid #fde68a;
+    }
+
+    .btn-hint.exhausted {
+      background: #f3f4f6;
+      color: #9ca3af;
+      border-color: #e5e7eb;
     }
 
     .btn-warn {
@@ -894,6 +939,31 @@
       cursor: pointer;
     }
 
+    /* Floating Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: rgba(31, 58, 37, 0.94);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 1000;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
     /* Confetti Canvas */
     #confettiCanvas {
       position: fixed;
@@ -929,18 +999,22 @@
 </head>
 <body>
   <canvas id="confettiCanvas"></canvas>
+  <div id="toast" class="toast"></div>
 
   <div class="app-shell">
     <!-- ========== 1. COVER SCREEN ========== -->
     <section id="screenCover" class="screen active">
       <div class="cover-card">
         <div class="cover-img-wrap">
-          <img src="./images/01.jpg" alt="「鱟」字千金封面" />
+          <img id="coverImg" src="./images/01.jpg" alt="「鱟」字千金封面" />
         </div>
         <div class="cover-intro">
-          <h1>「鱟」字千金・看圖猜成語</h1>
+          <h1 id="coverTitle" onclick="handleSecretTitleTap()">「鱟」字千金・看圖猜成語</h1>
           <p>仔細觀察圖中的「鱟」與隱藏諧音線索，拼出正確成語或俗諺，翻面揭曉創意圖解！</p>
-          <div class="pill-row">
+
+          <!-- 翻卡搶答切換區：預設隱藏，可由網址 ?flip=1、連點標題 5 下或 GAME_CONFIG 控制 -->
+          <div id="flipToggleRow" class="pill-row">
+            <span class="host-tag">🔑 老師／關主控制模式</span>
             <div class="play-style-toggle" role="group" aria-label="玩法切換">
               <button id="styleSpellBtn" class="style-btn active" onclick="setPlayStyle('spell')">🧩 點字拼詞</button>
               <button id="styleFlipBtn" class="style-btn" onclick="setPlayStyle('flip')">🔄 翻卡搶答</button>
@@ -953,7 +1027,7 @@
         <button class="mode-btn primary" onclick="startGame(3, '現場快閃闖關')">
           <div>
             <div class="m-title">⚡ 現場快閃闖關</div>
-            <div class="m-sub">隨機抽選 3 題，適合活動攤位掃碼挑戰</div>
+            <div id="subMode3" class="m-sub">隨機抽選 3 題，每局可使用 2 次提示</div>
           </div>
           <span class="m-badge">3 題過關</span>
         </button>
@@ -961,17 +1035,17 @@
         <button class="mode-btn secondary" onclick="startGame(5, '標準挑戰')">
           <div>
             <div class="m-title">🎯 標準挑戰模式</div>
-            <div class="m-sub">隨機抽選 5 題，含進階趣味諧音</div>
+            <div id="subMode5" class="m-sub">隨機抽選 5 題，每局可使用 3 次提示</div>
           </div>
           <span class="m-badge">隨機 5 題</span>
         </button>
 
-        <button class="mode-btn secondary" onclick="startGame(16, '全圖鑑挑戰')">
+        <button class="mode-btn secondary" onclick="startGame('all', '全圖鑑挑戰')">
           <div>
-            <div class="m-title">🏆 全圖鑑 16 題挑戰</div>
-            <div class="m-sub">完整收藏全部手繪題目與 7～8 字魔王題</div>
+            <div id="allModeTitle" class="m-title">🏆 全圖鑑 36 題挑戰</div>
+            <div id="subModeAll" class="m-sub">完整收藏全部手繪題目、粵語彩蛋與魔王題</div>
           </div>
-          <span class="m-badge">全部 16 題</span>
+          <span id="allModeBadge" class="m-badge">全部 36 題</span>
         </button>
       </div>
 
@@ -1012,15 +1086,14 @@
 
       <!-- Panel -->
       <div class="panel-box">
-        <!-- Spell Mode Area -->
+        <!-- Spell Mode Area（方案一：已移除「看解答」，改為限量提示＋清除） -->
         <div id="spellArea">
-          <div id="hintMsg" class="hint-msg">請點選下方字卡，拼出圖中隱藏的成語！</div>
+          <div id="hintMsg" class="hint-msg">請點選下方字卡，拼出圖中隱藏的成語或俗諺！</div>
           <div id="answerSlots" class="answer-slots"></div>
           <div id="tilePool" class="tile-pool"></div>
           <div class="action-row">
-            <button class="btn btn-soft" onclick="giveHint()">💡 提示一字</button>
-            <button class="btn btn-soft" onclick="clearInput()">🧹 清除</button>
-            <button class="btn btn-warn" onclick="revealAnswer(false)">👀 看解答</button>
+            <button id="hintBtn" class="btn btn-hint btn-flex" onclick="giveHint()">💡 提示一字 (剩 2 次)</button>
+            <button class="btn btn-soft btn-flex" onclick="clearInput()">🧹 清除重拼</button>
           </div>
         </div>
 
@@ -1035,9 +1108,9 @@
           </div>
         </div>
 
-        <!-- Revealed Area (Spell Mode after solving/revealing) -->
+        <!-- Revealed Area (Spell Mode after solving) -->
         <div id="revealedArea" class="revealed-box">
-          <div id="revealedStatus" style="font-size:0.92rem; font-weight:800; color:var(--green-dark);">🎉 太厲害了，完全正確！</div>
+          <div id="revealedStatus" style="font-size:0.92rem; font-weight:800; color:var(--green-dark);">🎉 太厲害了，完全答對！</div>
           <div id="revealedText" class="revealed-answer-pill">先苦後甘</div>
           <p class="revealed-tip">上方圖片已翻轉為原創諧音解答，可點擊「放大」細看喔！</p>
           <div class="action-row" style="width:100%; margin-top:6px;">
@@ -1052,7 +1125,7 @@
     <section id="screenPass" class="screen">
       <div class="pass-card">
         <div class="pass-img-wrap">
-          <img src="./images/34.jpg" alt="恭喜完成任務" />
+          <img id="passImg" src="./images/74.jpg" alt="恭喜完成任務" />
         </div>
 
         <!-- Live Anti-Screenshot Bar -->
@@ -1081,8 +1154,8 @@
             <div id="statMode" class="stat-val">3 題快閃</div>
           </div>
           <div class="stat-box">
-            <div class="stat-label">完成進度</div>
-            <div id="statScore" class="stat-val">3 / 3 題</div>
+            <div id="statMidLabel" class="stat-label">使用提示</div>
+            <div id="statScore" class="stat-val">0 次</div>
           </div>
           <div class="stat-box">
             <div class="stat-label">挑戰耗時</div>
@@ -1132,44 +1205,156 @@
   </div>
 
   <script>
-    // ========= 題庫資料（完全對應 document.pdf 34 頁） =========
+    // =========================================================================
+    // 【老師／學生自行修改區】未來調整規則或新增題目，只需要改這個區塊！
+    //   1. COVER_IMG       ：封面圖檔路徑（第 1 頁）
+    //   2. PASS_IMG        ：過關圖檔路徑（最後 1 頁）
+    //   3. SHOW_FLIP_MODE  ：預設是否顯示「翻卡搶答」開關（false = 隱藏；true = 全員可見）
+    //                        ※ 即使設為 false，老師仍可用網址加上 ?flip=1 或連點封面標題 5 下開啟！
+    //   4. HINTS_BY_MODE   ：各關卡「整局最多可用幾次提示一字」
+    //   5. QUESTION_BANK   ：題庫清單（按鈕總題數會自動計算）
+    // =========================================================================
+    const GAME_CONFIG = {
+      COVER_IMG: './images/01.jpg',
+      PASS_IMG:  './images/74.jpg',
+      SHOW_FLIP_MODE: false,
+      HINTS_BY_MODE: {
+        3: 2,     // 3 題快閃：整局最多 2 次提示
+        5: 3,     // 5 題標準：整局最多 3 次提示
+        all: 6    // 全圖鑑模式：整局最多 6 次提示
+      }
+    };
+
     const QUESTION_BANK = [
-      { id: 1,  qImg: './images/02.jpg', aImg: './images/03.jpg', answer: '先苦後甘', decoys: '甜酸辣樂成敗' },
-      { id: 2,  qImg: './images/04.jpg', aImg: './images/05.jpg', answer: '厚此薄彼', decoys: '尺筆重輕深淺' },
-      { id: 3,  qImg: './images/06.jpg', aImg: './images/07.jpg', answer: '先禮後兵', decoys: '物軍戰和將帥' },
-      { id: 4,  qImg: './images/08.jpg', aImg: './images/09.jpg', answer: '秋後算帳', decoys: '楓葉盤珠冬春' },
-      { id: 5,  qImg: './images/10.jpg', aImg: './images/11.jpg', answer: '後來居上', decoys: '車前下快跑贏' },
-      { id: 6,  qImg: './images/12.jpg', aImg: './images/13.jpg', answer: '爭先恐後', decoys: '鮮龍魚搶怕前' },
-      { id: 7,  qImg: './images/14.jpg', aImg: './images/15.jpg', answer: '茶餘飯後', decoys: '魚碗湯酒杯水' },
-      { id: 8,  qImg: './images/16.jpg', aImg: './images/17.jpg', answer: '厚顏無恥', decoys: '齒牙臉色有笑' },
-      { id: 9,  qImg: './images/18.jpg', aImg: './images/19.jpg', answer: '長江後浪推前浪', decoys: '河海水波流' },
+      { id:  1, qImg: './images/02.jpg', aImg: './images/03.jpg', answer: '先苦後甘', decoys: '甜酸辣樂成敗' },
+      { id:  2, qImg: './images/04.jpg', aImg: './images/05.jpg', answer: '厚此薄彼', decoys: '尺筆重輕深淺' },
+      { id:  3, qImg: './images/06.jpg', aImg: './images/07.jpg', answer: '先禮後兵', decoys: '物軍戰和將帥' },
+      { id:  4, qImg: './images/08.jpg', aImg: './images/09.jpg', answer: '秋後算帳', decoys: '楓葉盤珠冬春' },
+      { id:  5, qImg: './images/10.jpg', aImg: './images/11.jpg', answer: '後來居上', decoys: '車前下快跑贏' },
+      { id:  6, qImg: './images/12.jpg', aImg: './images/13.jpg', answer: '爭先恐後', decoys: '鮮龍魚搶怕前' },
+      { id:  7, qImg: './images/14.jpg', aImg: './images/15.jpg', answer: '茶餘飯後', decoys: '魚碗湯酒杯水' },
+      { id:  8, qImg: './images/16.jpg', aImg: './images/17.jpg', answer: '厚顏無恥', decoys: '齒牙臉色有笑' },
+      { id:  9, qImg: './images/18.jpg', aImg: './images/19.jpg', answer: '長江後浪推前浪', decoys: '河海水波流' },
       { id: 10, qImg: './images/20.jpg', aImg: './images/21.jpg', answer: '後會有期', decoys: '繪畫日月年約' },
       { id: 11, qImg: './images/22.jpg', aImg: './images/23.jpg', answer: '螳螂捕蟬黃雀在後', decoys: '樹鳥蟲飛' },
       { id: 12, qImg: './images/24.jpg', aImg: './images/25.jpg', answer: '后羿射日', decoys: '弓箭陽月星光' },
       { id: 13, qImg: './images/26.jpg', aImg: './images/27.jpg', answer: '雨後春筍', decoys: '傘竹水夏秋苗' },
       { id: 14, qImg: './images/28.jpg', aImg: './images/29.jpg', answer: '放馬後炮', decoys: '花砲跑奔雷火' },
       { id: 15, qImg: './images/30.jpg', aImg: './images/31.jpg', answer: '天高地厚', decoys: '藍白雲山海寬' },
-      { id: 16, qImg: './images/32.jpg', aImg: './images/33.jpg', answer: '先斬後奏', decoys: '仙刀笛樂劍吹' }
+      { id: 16, qImg: './images/32.jpg', aImg: './images/33.jpg', answer: '先斬後奏', decoys: '仙刀笛樂劍吹' },
+      { id: 17, qImg: './images/34.jpg', aImg: './images/35.jpg', answer: '忠厚老實', decoys: '鐘點時十誠信' },
+      { id: 18, qImg: './images/36.jpg', aImg: './images/37.jpg', answer: '後顧之憂', decoys: '好指樂悲前愁' },
+      { id: 19, qImg: './images/38.jpg', aImg: './images/39.jpg', answer: '宅心仁厚', decoys: '屋新人善愛家' },
+      { id: 20, qImg: './images/40.jpg', aImg: './images/41.jpg', answer: '承先啟後', decoys: '乘仙騎雲飛前' },
+      { id: 21, qImg: './images/42.jpg', aImg: './images/43.jpg', answer: '恭候大駕', decoys: '公打架拳小車' },
+      { id: 22, qImg: './images/44.jpg', aImg: './images/45.jpg', answer: '無可厚非', decoys: '樂飛羽翅有是' },
+      { id: 23, qImg: './images/46.jpg', aImg: './images/47.jpg', answer: '事後諸葛', decoys: '四孔明船箭羽' },
+      { id: 24, qImg: './images/48.jpg', aImg: './images/49.jpg', answer: '邂逅相逢', decoys: '蟹縫針線遇見' },
+      { id: 25, qImg: './images/50.jpg', aImg: './images/51.jpg', answer: '前因後果', decoys: '鷹鳥樹實結由' },
+      { id: 26, qImg: './images/52.jpg', aImg: './images/53.jpg', answer: '邂逅相遇', decoys: '蟹芋香逢見重' },
+      { id: 27, qImg: './images/54.jpg', aImg: './images/55.jpg', answer: '劫後餘生', decoys: '魚死神鐮刀活' },
+      { id: 28, qImg: './images/56.jpg', aImg: './images/57.jpg', answer: '拋之腦後', decoys: '丟忘頭手向前' },
+      { id: 29, qImg: './images/58.jpg', aImg: './images/59.jpg', answer: '先來後到', decoys: '仙神終點跑線' },
+      { id: 30, qImg: './images/60.jpg', aImg: './images/61.jpg', answer: '思前想後', decoys: '錢幣銀夢頭念' },
+      { id: 31, qImg: './images/62.jpg', aImg: './images/63.jpg', answer: '驢前馬後', decoys: '錢袋牛羊車步' },
+      { id: 32, qImg: './images/64.jpg', aImg: './images/65.jpg', answer: '侯賽雷', decoys: '電風雨臭厲害強' },
+      { id: 33, qImg: './images/66.jpg', aImg: './images/67.jpg', answer: '厚德載金', decoys: '功寶銀物福財' },
+      { id: 34, qImg: './images/68.jpg', aImg: './images/69.jpg', answer: '後起之秀', decoys: '床睡鬧鐘網台' },
+      { id: 35, qImg: './images/70.jpg', aImg: './images/71.jpg', answer: '無可厚非', decoys: '樂飛翅天使有' },
+      { id: 36, qImg: './images/72.jpg', aImg: './images/73.jpg', answer: '三思而後行', decoys: '一二想走步' }
     ];
+    // ====================== 【自行修改區結束】 ======================
 
     // ========= 狀態管理 =========
+    let flipModeVisible = Boolean(GAME_CONFIG.SHOW_FLIP_MODE);
     let playStyle = 'spell'; // 'spell' or 'flip'
     let soundEnabled = true;
-    let currentModeCount = 3;
+    let currentModeCount = 3; // number or 'all'
     let currentModeLabel = '3 題快閃';
     let sessionQuestions = [];
     let currentIndex = 0;
     let solvedCount = 0;
+    let maxHintsForSession = 2;
+    let hintsRemaining = 2;
     let hintsUsed = 0;
     let startTimestamp = 0;
     let clockTimer = null;
     let verifyCode = '0000';
+
+    // 隱藏彩蛋：連點標題 5 下切換「翻卡搶答」顯示／隱藏
+    let titleTapCount = 0;
+    let titleTapTimer = null;
+    let toastTimer = null;
 
     // 單題作答狀態（用唯一 tileId 支援重複字如「長江後浪推前浪」）
     let currentTiles = [];   // [{ id, char, used }]
     let slotValues = [];     // [null | { tileId, char, locked }]
     let isRevealed = false;
     let isFlipped = false;
+
+    // ========= 初始化封面、網址參數與總題數 =========
+    (function initConfigUI() {
+      const totalQ = QUESTION_BANK.length;
+      document.getElementById('coverImg').src = GAME_CONFIG.COVER_IMG;
+      document.getElementById('passImg').src = GAME_CONFIG.PASS_IMG;
+      document.getElementById('allModeTitle').textContent = `🏆 全圖鑑 ${totalQ} 題挑戰`;
+      document.getElementById('allModeBadge').textContent = `全部 ${totalQ} 題`;
+      document.getElementById('subMode3').textContent = `隨機抽選 3 題，每局可使用 ${GAME_CONFIG.HINTS_BY_MODE[3]} 次提示`;
+      document.getElementById('subMode5').textContent = `隨機抽選 5 題，每局可使用 ${GAME_CONFIG.HINTS_BY_MODE[5]} 次提示`;
+      document.getElementById('subModeAll').textContent = `全部手繪題與魔王題，每局可使用 ${GAME_CONFIG.HINTS_BY_MODE.all} 次提示`;
+
+      // 檢查網址參數 ?flip=1 / ?host=1 / ?flip=0
+      const params = new URLSearchParams(window.location.search);
+      const flipParam = params.get('flip');
+      const hostParam = params.get('host');
+      if (flipParam === '1' || flipParam === 'true' || hostParam === '1' || hostParam === 'true') {
+        flipModeVisible = true;
+      } else if (flipParam === '0' || flipParam === 'false') {
+        flipModeVisible = false;
+      }
+
+      applyFlipModeVisibility();
+    })();
+
+    function applyFlipModeVisibility() {
+      const row = document.getElementById('flipToggleRow');
+      if (flipModeVisible) {
+        row.classList.add('visible');
+      } else {
+        row.classList.remove('visible');
+        // 隱藏時一律鎖回「點字拼詞」，避免停留在翻卡模式
+        playStyle = 'spell';
+        document.getElementById('styleSpellBtn').classList.add('active');
+        document.getElementById('styleFlipBtn').classList.remove('active');
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function handleSecretTitleTap() {
+      titleTapCount++;
+      clearTimeout(titleTapTimer);
+      titleTapTimer = setTimeout(() => { titleTapCount = 0; }, 2200);
+
+      if (titleTapCount >= 5) {
+        titleTapCount = 0;
+        flipModeVisible = !flipModeVisible;
+        applyFlipModeVisibility();
+        if (flipModeVisible) {
+          sfxCorrect();
+          showToast('🔓 已開啟「翻卡搶答」切換開關');
+        } else {
+          sfxPopBack();
+          showToast('🔒 已隱藏「翻卡搶答」，切回純拼字闖關');
+        }
+      }
+    }
 
     // ========= Web Audio 合成音效 =========
     let audioCtx = null;
@@ -1226,6 +1411,7 @@
     }
 
     function setPlayStyle(style) {
+      if (!flipModeVisible && style === 'flip') return;
       playStyle = style;
       document.getElementById('styleSpellBtn').classList.toggle('active', style === 'spell');
       document.getElementById('styleFlipBtn').classList.toggle('active', style === 'flip');
@@ -1257,26 +1443,55 @@
       return copy;
     }
 
+    function pickUniqueAnswerQuestions(pool, count) {
+      const shuffled = shuffleArray(pool);
+      const picked = [];
+      const usedAnswers = new Set();
+      for (const q of shuffled) {
+        if (!usedAnswers.has(q.answer)) {
+          picked.push(q);
+          usedAnswers.add(q.answer);
+          if (picked.length >= count) break;
+        }
+      }
+      return picked;
+    }
+
+    function updateHintButtonUI() {
+      const btn = document.getElementById('hintBtn');
+      if (hintsRemaining > 0) {
+        btn.textContent = `💡 提示一字 (剩 ${hintsRemaining} 次)`;
+        btn.classList.remove('exhausted');
+      } else {
+        btn.textContent = '💡 提示已用完 (找關主求救)';
+        btn.classList.add('exhausted');
+      }
+    }
+
     function startGame(count, label) {
       sfxClick();
+      const totalQ = QUESTION_BANK.length;
       currentModeCount = count;
-      currentModeLabel = count === 3 ? '3 題快閃' : (count === 5 ? '5 題標準' : '16 題全破');
 
-      if (count < QUESTION_BANK.length) {
-        // 現場快閃 3 題優先抽 4 字題為主，偶爾穿插長題增加驚喜；5 題完全隨機
-        if (count === 3) {
-          const shortQs = shuffleArray(QUESTION_BANK.filter(q => q.answer.length === 4));
-          sessionQuestions = shortQs.slice(0, 3);
-        } else {
-          sessionQuestions = shuffleArray(QUESTION_BANK).slice(0, count);
-        }
-      } else {
+      if (count === 'all' || count >= totalQ) {
+        currentModeLabel = `${totalQ} 題全破`;
         sessionQuestions = shuffleArray(QUESTION_BANK);
+        maxHintsForSession = GAME_CONFIG.HINTS_BY_MODE.all;
+      } else if (count === 3) {
+        currentModeLabel = '3 題快閃';
+        const standardPool = QUESTION_BANK.filter(q => Array.from(q.answer).length <= 5);
+        sessionQuestions = pickUniqueAnswerQuestions(standardPool, 3);
+        maxHintsForSession = GAME_CONFIG.HINTS_BY_MODE[3];
+      } else {
+        currentModeLabel = `${count} 題標準`;
+        sessionQuestions = pickUniqueAnswerQuestions(QUESTION_BANK, count);
+        maxHintsForSession = GAME_CONFIG.HINTS_BY_MODE[count] ?? 3;
       }
 
       currentIndex = 0;
       solvedCount = 0;
       hintsUsed = 0;
+      hintsRemaining = maxHintsForSession;
       startTimestamp = Date.now();
       showScreen('screenGame');
       loadQuestion();
@@ -1297,19 +1512,23 @@
       const total = sessionQuestions.length;
       const ansChars = Array.from(q.answer);
 
-      // Update Progress
       document.getElementById('progressText').textContent = `第 ${currentIndex + 1} / ${total} 題`;
       document.getElementById('progressFill').style.width = `${((currentIndex + 1) / total) * 100}%`;
 
-      // Reset Flip Card
       isFlipped = false;
       isRevealed = false;
       document.getElementById('cardFlipper').classList.remove('is-flipped');
 
       const badge = document.getElementById('qBadge');
-      if (ansChars.length > 4) {
+      if (ansChars.length >= 7) {
         badge.textContent = `🔥 魔王題・猜 ${ansChars.length} 字`;
         badge.className = 'card-badge boss';
+      } else if (ansChars.length === 3) {
+        badge.textContent = `⭐ 趣味題・猜 3 字`;
+        badge.className = 'card-badge special';
+      } else if (ansChars.length === 5) {
+        badge.textContent = `✨ 進階題・猜 5 字`;
+        badge.className = 'card-badge special';
       } else {
         badge.textContent = `看圖猜 ${ansChars.length} 字`;
         badge.className = 'card-badge';
@@ -1318,38 +1537,36 @@
       document.getElementById('qImg').src = q.qImg;
       document.getElementById('aImg').src = q.aImg;
 
-      // 預載本題解答與下一題題目，讓翻面與換題零延遲
       preloadImg(q.aImg);
       if (currentIndex + 1 < total) {
         preloadImg(sessionQuestions[currentIndex + 1].qImg);
       } else {
-        preloadImg('./images/34.jpg');
+        preloadImg(GAME_CONFIG.PASS_IMG);
       }
 
-      // 切換介面（點字拼詞 vs 翻卡搶答）
       const spellArea = document.getElementById('spellArea');
       const flashArea = document.getElementById('flashcardArea');
       const revealedArea = document.getElementById('revealedArea');
 
       revealedArea.classList.remove('show');
 
-      if (playStyle === 'flip') {
+      if (playStyle === 'flip' && flipModeVisible) {
         spellArea.style.display = 'none';
         flashArea.classList.add('show');
-        document.getElementById('flashPrompt').textContent = `這張圖藏著「${ansChars.length} 個字」的成語／俗諺，猜猜看！`;
+        document.getElementById('flashPrompt').textContent = `這張圖藏著「${ansChars.length} 個字」的謎底，猜猜看！`;
         document.getElementById('flashFlipBtn').textContent = '🔄 翻開解答';
         document.getElementById('flashNextBtn').style.display = 'none';
         document.getElementById('flashNextBtn').textContent = (currentIndex === total - 1) ? '領取通關認證 🎉' : '下一題 ➡️';
         return;
       }
 
-      // 點字拼詞模式初始化
       spellArea.style.display = 'block';
       flashArea.classList.remove('show');
+      updateHintButtonUI();
 
       const hintMsg = document.getElementById('hintMsg');
       hintMsg.className = 'hint-msg';
-      hintMsg.textContent = '請點選下方字卡，拼出圖中隱藏的成語！';
+      hintMsg.textContent = '請點選下方字卡，拼出圖中隱藏的成語或俗諺！';
 
       const decoyChars = Array.from(q.decoys);
       const rawPool = [...ansChars, ...decoyChars].map((ch, idx) => ({
@@ -1368,7 +1585,13 @@
       const q = sessionQuestions[currentIndex];
       const len = Array.from(q.answer).length;
       const container = document.getElementById('answerSlots');
-      container.className = len > 4 ? 'answer-slots long-word' : 'answer-slots';
+      if (len >= 6) {
+        container.className = 'answer-slots long-word';
+      } else if (len === 5) {
+        container.className = 'answer-slots med-word';
+      } else {
+        container.className = 'answer-slots';
+      }
       container.innerHTML = '';
 
       slotValues.forEach((val, idx) => {
@@ -1414,7 +1637,6 @@
       renderSlots();
       renderTilePool();
 
-      // 若已填滿所有空格，自動檢查答案
       if (slotValues.every(v => v !== null)) {
         checkSpellAnswer();
       }
@@ -1434,7 +1656,7 @@
 
       const hintMsg = document.getElementById('hintMsg');
       hintMsg.className = 'hint-msg';
-      hintMsg.textContent = '請點選下方字卡，拼出圖中隱藏的成語！';
+      hintMsg.textContent = '請點選下方字卡，拼出圖中隱藏的成語或俗諺！';
     }
 
     function clearInput() {
@@ -1453,14 +1675,21 @@
 
     function giveHint() {
       if (isRevealed) return;
+
+      const hintMsg = document.getElementById('hintMsg');
+      if (hintsRemaining <= 0) {
+        sfxPopBack();
+        hintMsg.className = 'hint-msg warn';
+        hintMsg.textContent = '💡 本局提示已用完！再仔細看看圖片，或向現場小關主求救線索吧！';
+        return;
+      }
+
       const q = sessionQuestions[currentIndex];
       const ansChars = Array.from(q.answer);
 
-      // 找出第一個尚未填對或空白的格子
       let targetIdx = slotValues.findIndex((v, i) => !v || v.char !== ansChars[i]);
       if (targetIdx === -1) return;
 
-      // 先把該格原本錯誤的字退回字池
       if (slotValues[targetIdx]) {
         const oldTile = currentTiles.find(t => t.id === slotValues[targetIdx].tileId);
         if (oldTile) oldTile.used = false;
@@ -1468,7 +1697,6 @@
       }
 
       const neededChar = ansChars[targetIdx];
-      // 找一個未使用的正確字卡；若剛好被填在後面錯誤的位置，把它抽回來
       let matchTile = currentTiles.find(t => t.char === neededChar && !t.used);
       if (!matchTile) {
         const wrongPos = slotValues.findIndex((v, i) => v && !v.locked && v.char === neededChar && ansChars[i] !== neededChar);
@@ -1481,16 +1709,17 @@
       }
 
       if (matchTile) {
+        hintsRemaining--;
         hintsUsed++;
         sfxClick();
         matchTile.used = true;
         slotValues[targetIdx] = { tileId: matchTile.id, char: matchTile.char, locked: true };
         renderSlots();
         renderTilePool();
+        updateHintButtonUI();
 
-        const hintMsg = document.getElementById('hintMsg');
-        hintMsg.className = 'hint-msg';
-        hintMsg.textContent = `💡 已幫你鎖定第 ${targetIdx + 1} 個字「${neededChar}」！`;
+        hintMsg.className = 'hint-msg warn';
+        hintMsg.textContent = `💡 已鎖定第 ${targetIdx + 1} 個字「${neededChar}」（本局剩餘 ${hintsRemaining} 次提示）`;
 
         if (slotValues.every(v => v !== null)) {
           checkSpellAnswer();
@@ -1504,7 +1733,6 @@
       const hintMsg = document.getElementById('hintMsg');
 
       if (userStr === q.answer) {
-        // 答對！
         document.querySelectorAll('.slot').forEach(s => s.classList.add('correct'));
         sfxCorrect();
         launchConfetti(45);
@@ -1512,7 +1740,9 @@
       } else {
         sfxWrong();
         hintMsg.className = 'hint-msg error';
-        hintMsg.textContent = '差一點點！點擊上方字格可以退回重拼，或點「提示一字」喔！';
+        hintMsg.textContent = hintsRemaining > 0
+          ? '差一點點！點擊上方字格退回重拼，或使用「提示一字」喔！'
+          : '差一點點！點擊上方字格退回重拼，卡關也可以問現場小關主喔！';
         const slotsEl = document.getElementById('answerSlots');
         slotsEl.classList.remove('shake');
         void slotsEl.offsetWidth;
@@ -1532,9 +1762,7 @@
 
       const revealedArea = document.getElementById('revealedArea');
       revealedArea.classList.add('show');
-      document.getElementById('revealedStatus').textContent = isCorrect
-        ? '🎉 太厲害了，完全答對！'
-        : '✨ 解答揭曉！原來藏在這裡～';
+      document.getElementById('revealedStatus').textContent = '🎉 太厲害了，完全答對！';
       document.getElementById('revealedText').textContent = q.answer;
       document.getElementById('nextBtn').textContent =
         (currentIndex === sessionQuestions.length - 1) ? '領取通關認證 🎉' : '下一題 ➡️';
@@ -1546,7 +1774,6 @@
       document.getElementById('cardFlipper').classList.toggle('is-flipped', isFlipped);
     }
 
-    // 翻卡搶答模式控制
     function toggleFlashcardFlip() {
       sfxClick();
       isFlipped = !isFlipped;
@@ -1588,10 +1815,17 @@
 
       verifyCode = String(Math.floor(1000 + Math.random() * 9000));
       document.getElementById('statMode').textContent = currentModeLabel;
-      document.getElementById('statScore').textContent = `${solvedCount} / ${sessionQuestions.length} 題`;
+
+      if (playStyle === 'flip' && flipModeVisible) {
+        document.getElementById('statMidLabel').textContent = '完成題數';
+        document.getElementById('statScore').textContent = `${solvedCount} / ${sessionQuestions.length} 題`;
+      } else {
+        document.getElementById('statMidLabel').textContent = '使用提示';
+        document.getElementById('statScore').textContent = hintsUsed === 0 ? '0 次 🏆' : `${hintsUsed} 次`;
+      }
+
       document.getElementById('statTime').textContent = `${mm}:${ss}`;
 
-      // Reset Redeem UI
       document.getElementById('redeemBtn').style.display = 'block';
       document.getElementById('redeemedStamp').classList.remove('show');
 
